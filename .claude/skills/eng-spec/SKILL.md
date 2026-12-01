@@ -6,7 +6,7 @@ allowed-tools: Read, Glob, Grep, Write, Edit, Bash, Agent, AskUserQuestion, WebS
 argument-hint: [feature-name | stress <spec-or-plan-path>]
 ---
 
-Turn a loose feature description into a spec that anyone (human or AI) can build from without follow-up questions. This is a planning session. No code gets written. If the spec is clear, execution is easy.
+Turn a loose feature description into a spec that settles every decision the builder can't make alone: the outcome, the Type 1 choices, the contracts at boundaries, and how each criterion is proven. The rest is the builder's call, made from the code. The builder never has to ask about intent, and never gets told how to write a loop. This is a planning session. No code gets written.
 
 ## Modes
 
@@ -56,6 +56,13 @@ When comparing approaches that need research (APIs, libraries, architectural pat
 
 **Sibling modes (every feature).** A feature is the whole experience a person meets, not the path being worked on. Before shaping the flow, list every mode they can reach it from: each input kind (still and take, text and voice), each entry point (menu, shortcut, deep link), each platform or browser the product supports. Every mode is in, or is cut with a measured reason (no users on it, a different surface owns it, a cost that beats its value). A cut is a Phase 0 question to the user with the reason attached, never a line that appears later in the spec. Users don't know which internal path they are on; a feature that works on a still and not on a take reads as broken, not as scoped.
 
+**Make the step disappear (every feature).** Explore wide first: list the real options, including ones that add UI. Then pick the one that asks the least of the person. For every step, screen, card, question, setting or flag they would meet, ask what they do with it:
+- **Nothing, or press ok:** cut it. The result confirms itself (the new row, the reply, the saved file).
+- **Something the product or agent could work out:** the product does it. A failure with a safe way forward takes that way, and says so where the person already looks.
+- **A judgment only they can make** (taste, something hard to undo, their own data): keep it, as one ask.
+
+A design that needs a new setting, mode or confirm step to be safe is usually the wrong design. Look for the one where the unsafe path can't happen.
+
 **Temporal shape (user-facing surfaces).** Resolve the four perception milestones as a design-tree node:
 - **Promise paint** (T=0): what the user sees the moment they trigger this.
 - **First-evidence paint**: the first piece of real content, and at what T.
@@ -97,6 +104,8 @@ The confirmed list goes into the spec as `### Assumptions`. Chat doesn't survive
 ## After Phase 0: always a spec
 
 Every feature past triage gets a spec file, scaled to the task: a small feature gets Outcome, acceptance criteria with proofs, file map, one slice; a new initiative gets the full format. Spec and build are separate sessions. The build starts from the file, `/eng-check` reviews the diff against it, and the builder logs deviations in it.
+
+Soft budget for body plus tasks: about 80 lines for a small feature, 250 for medium, 400 for a new initiative. A project's CLAUDE.md or AGENTS.md can set its own. Over budget, run the builder test (below) as a cut pass before the stress test. Still over, check whether a forced-split item is hiding inside. The budget never blocks anything. It's the signal to stop adding.
 
 ## Research
 
@@ -156,6 +165,24 @@ The prototype is the canonical source for interaction states; the spec's prose c
 Lock which files get created, modified, or tested before writing prose. This forces decomposition early, when it's cheap. Scale the spec to the task; skip sections that don't apply.
 
 Apply the project's principles while writing (the stress test catches what slips): simplest approach (#1)? real requirement (#2)? irreversible decisions (#5)? how it's verified (#8)? will the builder understand the structure (#9)? vertical slices, forced-split items pulled out (#11)?
+
+### The builder test
+
+Every line has to change what the builder does. Ask of each one: without it, would the builder still do the right thing? Then cut it. Cheap to change later doesn't mean safe to guess.
+
+Usually cut:
+- A tour of existing code. Name the file and symbol, plus the one constraint that rules out the obvious wrong path.
+- How you got here. A rejected option gets one line in Key decisions: what, and why not. Open review findings are build items, not history.
+- Implementation the builder would write the same way anyway: helper names, internal structure, pseudocode for straightforward logic.
+- Edge cases the builder gets right by default, and "not handled" items nobody acts on.
+- Assumptions that restate the Outcome or a criterion. When two criteria prove the same thing, keep the more specific one.
+
+Always keep:
+- Measurements the code doesn't hold.
+- Decisions where the builder's natural default is wrong (fail open vs closed, what passes untouched), Type 1 or 2, one line with its why.
+- Exact wording or format anything acts on: a message an agent or person follows, help text, output another tool reads.
+- The order of checks, when the order decides what gets blocked, deleted, or let through. Inputs that must parse a certain way when a misparse blocks or allows the wrong thing (list the cases, not the algorithm).
+- "Never do X" safety lines, even when the Outcome implies them.
 
 ### The spec format
 
@@ -218,7 +245,7 @@ Happy path and sad path (errors, empty states, slow connections). For user-facin
 **The vague-criterion test.** If a criterion contains *graceful*, *properly*, *as expected*, *fast*, *clean*, *intuitive*, it is not yet a criterion. Reframe to a measurable condition (confirm the target with the user) or delete it. This is the single highest-leverage check in the spec.
 
 ### Edge cases & risks
-Prioritized. For each: what could go wrong, how to handle it, what's explicitly not worth handling yet and why. For user-facing errors name what the user sees, what the system does (retry, skip, abort), and how they recover.
+Prioritized, and only the ones that pass the builder test. For each: what could go wrong, how to handle it, what's explicitly not worth handling yet and why. For user-facing errors name what the user sees, what the system does (retry, skip, abort), and how they recover.
 
 **Every handled edge case names its proof**, same rule as acceptance criteria: `Proof: [test name, command + expected result, or browser step]`. An edge case the spec chooses not to handle says `Not handled: [why]` instead. One or the other, never neither. The QA pass at build time tests these before anything ad hoc, and the final screenshots in the PR cover them.
 
@@ -306,6 +333,8 @@ You are a fresh pair of eyes. You did not write this spec and have no attachment
 7. **Outcome ↔ acceptance.** The Outcome needs a measurable verification path in the criteria ("first paint <2s" needs an LCP measurement). Vague criteria on a measurable outcome are verdict-affecting.
 8. **Slice order and split.** Slice 1 should surface the riskiest assumption; if not, name the slice that should go first. Flag any forced-split item bundled instead of split into its own spec. Don't push to split for size alone.
 9. **Sibling modes.** List the modes a person can reach this feature from (input kinds, entry points, platforms). Each one is covered by the flow and criteria, or sits in Out of scope with a reason. A mode that appears nowhere is verdict-affecting: the builder ships one path and the user finds the other.
+10. **Excess.** Name the lines that fail the builder test: a code tour, history past one line per rejected option, implementation the builder would write the same way, edge cases it gets right by default, duplicate criteria. Check the builder test's always-keep list before flagging. Cite each one and label it `[Type 2 · cut]`. Cuts never hold back `ready to build`.
+11. **Added surface.** List everything the person newly sees, decides or does. Apply the three answers from "Make the step disappear". Flag each one that's "nothing", "press ok" or "the product could do it", with the simpler design. Verdict-affecting: a step the person doesn't need is a cost on every use.
 
 **Principle pass (faster, raise only specific concerns):** simplicity (#1, cut concepts and dependencies, not lines), YAGNI (#2), designed-upfront abstractions (#3), quality (#4: assumptions treated as verified facts; scope cuts are fine, quality cuts compound), over-planned Type 2 decisions (#5), compounding (#6), verification (#8), ownership (#9), project shape (the "good" and "bad" columns of the project's CLAUDE.md).
 
@@ -336,16 +365,16 @@ Flags:
 
 Run it autonomously, up to 3 patch rounds. Asking the user to approve each round is friction without judgment.
 
-1. Sort the verdict's concerns into crucial and Type 2.
-2. Patch the crucial ones in the saved file with `Edit`. Keep a ledger: concern + section patched.
-3. Park Type 2 ones without patching: a build-time item (one line on which slice handles it) or a skip (one line why).
+1. Sort the verdict's concerns into crucial and Type 2. Added-surface concerns (check 11) count as crucial.
+2. Patch the crucial ones in the saved file with `Edit`, each with the smallest edit that closes it. A paragraph where a line would do is new excess. Keep a ledger: concern + section patched.
+3. Apply every `cut` concern. Cutting is cheap and safe. Park the other Type 2 ones without patching: a build-time item (one line on which slice handles it) or a skip (one line why).
 4. If step 2 patched anything, re-spawn a fresh stress-test sub-agent on the updated file.
 5. If the verdict is `ready to build`, or its only open concerns are Type 2, exit and promote.
 6. If a crucial concern is still open, go to step 1.
 
 **Escalate to the user** instead of continuing when the verdict is `rethink approach`, when 3 patch rounds haven't converged, or when the same crucial concern reappears in two consecutive rounds (a structural problem, not a wording one). Present the unresolved concerns, the rounds run, what each patched, and your recommendation.
 
-**Digest on clean exit:** 2-4 lines in chat: rounds run, each concern patched and where, Type 2 items parked vs skipped, and the load-bearing line from the verdict. It doesn't gate progression.
+**Digest on clean exit:** 2-4 lines in chat: rounds run, each concern patched and where, each step or surface removed from the design, Type 2 items parked vs skipped, the spec's line count before and after each round, and the load-bearing line from the verdict. It doesn't gate progression.
 
 **Promote** in a single `Edit`: `status: drafting` → `status: specced`, plus this block:
 
