@@ -7,12 +7,12 @@ allowed-tools: Read, Edit, Glob, Grep, Bash, Agent
 
 Clean up code that was just written: remove AI artifacts and simplify for clarity.
 
-This skill spawns a sub-agent with fresh context. The builder shouldn't review their own work (Principle #7).
+A fresh sub-agent does the cleanup: whoever wrote the code doesn't judge it.
 
 **How it works:**
 
 1. Read the project's CLAUDE.md for conventions.
-2. Get the changed files: detect the base branch (`git symbolic-ref refs/remotes/origin/HEAD` or fall back to `main`/`master`), then diff against the merge base (`git diff $(git merge-base <base> HEAD) --name-only`). This ensures only changes on the current branch are reviewed.
+2. Get the files this branch changed (diff against the merge base with the base branch), so only this branch's changes are touched.
 3. Spawn a sub-agent (Agent tool) with the CLAUDE.md conventions, the list of changed files, and this goal:
 
 > You are reviewing code changes with fresh eyes. You did not write this code.
