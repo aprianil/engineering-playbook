@@ -16,7 +16,7 @@ Then create a CLAUDE.md. Ask the user for:
 
 Scan the current directory to understand the existing structure, commands (package.json scripts, Makefile, etc.), and patterns.
 
-The CLAUDE.md should be concise: every line earns its place. Principles and behavioral rules go first (they guide every action). Structure and reference material go after (they're looked up when needed).
+Every line of the CLAUDE.md loads in every session of this project, so every line earns its place. The owner's principles and taste below go in whole: they are the stance every decision and review is judged against, not general advice to trim. What stays out: copies of what the code already holds (lists, counts, constants, file tours). Principles and behavioral rules go first; structure and reference material after.
 
 Use this template, adapting to what you found in the project:
 
@@ -42,11 +42,12 @@ Most of the work happens before and after writing code, not during. Plan thoroug
 8. Verify, don't trust. Every change needs a way to prove it works: tests, build, lint, browser. Applies to your own code and AI-generated code equally.
 9. Own what you ship. If you can't explain why the code is structured this way, you don't understand it enough to maintain it.
 10. Context before action. Load and understand the relevant context before starting any work: specs, code, architecture, constraints. Not everything, just what's relevant. Five minutes of context loading prevents hours of rework from wrong assumptions.
-11. Decompose into vertical slices, ship whole. One spec, one build session, one PR by default. Inside the build, each vertical slice (schema + API + UI for one flow) is one commit that builds and passes tests on its own, so the PR can be reviewed, bisected, and reverted slice by slice. Split into a separate spec and PR only for work with its own gate (see PR guidelines). Splitting a feature into more PRs adds review rounds, integration merges, and re-priming without reducing total review.
+11. Decompose into vertical slices, ship whole. One spec, one build session, one PR by default. Inside the build, each vertical slice (schema + API + UI for one flow) is one commit that builds and passes tests on its own, so the PR can be reviewed, bisected, and reverted slice by slice. Split into a separate spec and PR only for work with its own gate (the forced-split list in /eng-spec). Splitting a feature into more PRs adds review rounds, integration merges, and re-priming without reducing total review.
 12. Docs hold what the code can't. The why, what was rejected, what was measured, and the intent behind a spec live in docs; what the code does lives in the code. A doc that copies a list, a count, a constant or a line number from the code is a second copy that drifts and misleads the next agent, so point at the code by name instead. Each fact lives in one place, status included.
+13. The person's attention is a cost. Every step, card, question or setting the user meets has to earn its place: if they'd do nothing with it or just press ok, the product does it instead. Ask them only for judgment (taste, something hard to undo, their own data).
 
 ## Do
-- Validate all input at the API boundary with Zod schemas
+- Validate all input at the API boundary with the project's schema library
 - Keep route files thin: validate and delegate to lib/. No business logic in routes.
 - Use the auth wrapper on every protected route
 - Name features consistently across layers (api/billing/, lib/billing/, use-billing.ts)
@@ -56,7 +57,7 @@ Most of the work happens before and after writing code, not during. Plan thoroug
 - Use early returns to reduce nesting: `if (!user) return null;`
 - Use descriptive errors with context: `Unable to create invoice: User ${userId} has no payment method`
 - Disable submit buttons after click to prevent double submissions
-- Sanitize user input before rendering. Never use `dangerouslySetInnerHTML` or equivalent without explicit approval
+- Sanitize user input before rendering. Never render raw HTML from data without explicit approval
 - Comments explain *why*, not *what*. If the code needs a comment to explain what it does, the code isn't clear enough
 
 ## Don't
@@ -90,9 +91,10 @@ Most of the work happens before and after writing code, not during. Plan thoroug
 - Code you write is also context for AI tools. Clear naming, small files, and co-located features make AI assistance dramatically better.
 
 ## How features are structured
+[Web example; replace with this project's real shape.]
 - API routes validate input and delegate, with no business logic in route files
 - Business logic lives in lib/{feature}/, reusable from any entry point
-- Schemas (Zod) defined once, shared between frontend and backend
+- Schemas defined once, shared between frontend and backend
 - Auth handled via a shared wrapper, not copy-pasted per route
 - Background work (webhooks, emails, analytics) runs after the response
 - Errors use a custom AppError class with codes, handled once at the boundary
@@ -117,23 +119,18 @@ Don't load unrelated features. The structure is designed so each feature is self
 ## PR guidelines
 - One spec, one build session, one PR by default, with one responsibility per PR. Build in vertical slices (one thin capability end-to-end), one green commit per slice, and put a slice map in the PR body (one line per slice: name, commit range, where the risk sits)
 - Never split by layer (database, then backend, then frontend): nothing is testable until the last piece lands
-- Split into a separate spec and PR, sequenced with `depends_on:`, only for:
-  - Schema migrations with backfill, or any destructive or irreversible data change (migration first, expand then contract)
-  - Changes to the auth, money, or publish mechanism itself (auth flow or permission model, payment or billing logic, the publish or deploy pipeline). Features that only use them stay in the one PR, with those slices reviewed mid-build
-  - Acceptance criteria that depend on a post-deploy action (manual step, env change, external config)
-  - Cross-repo changes
-  - A refactor bundled with a feature
-  - Changes to something actively running where a restart or deploy is its own gate: [list this project's, or delete]
-- Merge with `--rebase` (or the convention under Agent workflow) so slice commits survive on main
+- Split into a separate spec and PR, sequenced with `depends_on:`, only for items on /eng-spec's forced-split list
+- Merge per Agent workflow, so slice commits survive on main
 - Fix type errors before test failures; types are often the root cause
 
 ## Agent workflow
 [Per-project facts the eng-* skills read instead of hardcoding. Fill in what applies, delete what doesn't.]
 - Orchestration: [who codes, who reviews, or "follow the user-level CLAUDE.md policy"]
 - PR review bot: [e.g. Codex, configured in AGENTS.md, owns correctness/security/types/perf | none: /eng-check covers every lens]
-- Merge: [e.g. `gh pr merge --rebase`, the default, which keeps per-slice commits]
+- Merge: [this project's merge command, or blank for /eng-check's default, which keeps per-slice commits]
 - Fix-commit convention: [subject format for commits that address review findings, or none]
 - Safety-critical: [code that gets a second fresh review, e.g. anything that can type into, close, or restart what the user is using]
+- Actively running systems: [things where a restart or deploy is its own gate, or none]
 
 ## When stuck
 - Ask a clarifying question before making large speculative changes
@@ -148,27 +145,7 @@ Don't load unrelated features. The structure is designed so each feature is self
 
 When unsure about framework APIs, patterns, or best practices, look these up before guessing:
 
-[Include only what matches the project's stack, using this lookup:]
-
-- React: https://react.dev/reference
-- Next.js: https://nextjs.org/docs
-- Supabase: https://supabase.com/docs
-- Tailwind CSS: https://tailwindcss.com/docs
-- shadcn/ui: https://ui.shadcn.com/docs
-- TypeScript: https://www.typescriptlang.org/docs
-- Prisma: https://www.prisma.io/docs
-- Drizzle: https://orm.drizzle.team/docs/overview
-- Zod: https://zod.dev
-- tRPC: https://trpc.io/docs
-- Stripe: https://docs.stripe.com
-- Vercel: https://vercel.com/docs
-- Vite: https://vite.dev/guide
-- Express: https://expressjs.com/en/5x/api.html
-- Hono: https://hono.dev/docs
-- Postgres: https://www.postgresql.org/docs/current
-- Redis: https://redis.io/docs
-
-[If a technology isn't in this table, ask the user for the docs URL.]
+[List the official docs for this project's stack: one line each, name and URL.]
 
 ## Knowledge base
 - `docs/solutions/`: non-obvious solutions from past sessions. Search here before debugging from scratch.
@@ -181,131 +158,47 @@ When unsure about framework APIs, patterns, or best practices, look these up bef
 - Follow the principles above; they apply to all code in this project
 ```
 
-After generating the CLAUDE.md, set up project-level hooks for mechanical enforcement in `.claude/settings.json`.
+## Hooks
 
-Detect the project's tooling from package.json, Makefile, etc. and configure hooks accordingly:
+After the CLAUDE.md, set up project hooks in `.claude/settings.json` (merge into an existing file; never overwrite other settings) with scripts in `.claude/hooks/`, executable. A hook is a wall: it holds no matter how the session behaves, which a CLAUDE.md line can't promise. Detect the project's tools and wire only what exists:
 
-**1. Lint on file edit (PostToolUse → Edit|Write|NotebookEdit)**
-- If ESLint is installed: run `eslint --fix` on the edited file
-- If Biome is installed: run `biome check --fix` on the edited file
-- If Python with ruff: run `ruff check --fix` on the edited file
-- Only trigger on file types the linter handles
-- Exit 2 on lint errors so Claude gets feedback and fixes them
-
-**2. Typecheck + test on commit (PreToolUse → Bash, if git commit)**
-- If tsconfig.json + tsc: run `tsc --noEmit`
-- If test script exists in package.json (not the default placeholder): run `npm test`
-- If pytest/cargo test/go test detected: run the appropriate command
-- Exit 2 on failure to block the commit
-
-Write hook scripts to `.claude/hooks/` in the project root (create the directory). Make them executable.
-
-Write `.claude/settings.json` with the hooks configuration. If settings.json already exists, merge the hooks key. Don't overwrite other settings.
-
-Example `.claude/settings.json`:
-```json
-{
-  "hooks": {
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/check-compound-drafts.sh",
-            "timeout": 5,
-            "statusMessage": "Checking for compound drafts..."
-          }
-        ]
-      }
-    ],
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write|NotebookEdit",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/lint-on-edit.sh",
-            "statusMessage": "Linting edited file...",
-            "timeout": 30
-          }
-        ]
-      }
-    ],
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "if": "Bash(git commit*)",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/typecheck-and-test.sh",
-            "statusMessage": "Running typecheck and tests...",
-            "timeout": 120
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-**3. Compound drafts check (SessionStart)**
-
-Always create this hook regardless of stack. Write `.claude/hooks/check-compound-drafts.sh`:
+1. **Lint on edit** (PostToolUse, matcher `Edit|Write|NotebookEdit`): run the project's linter with autofix on the edited file, only for file types it handles; exit 2 on remaining errors so the session sees and fixes them.
+2. **Typecheck and test on commit** (PreToolUse, matcher `Bash`, `"if": "Bash(git commit*)"`): run the typecheck and the real test command (not a placeholder script); exit 2 on failure to block the commit.
+3. **Compound drafts** (SessionStart), always, regardless of stack:
 
 ```bash
 #!/bin/bash
-# Check for unprocessed compound drafts from eng-check.
-# - When gh is available: drafts whose PR is merged exit 2 to prompt promotion;
-#   drafts whose PR is open get a quiet note.
-# - When gh is unavailable: quiet note for all drafts.
-# - Drafts older than 30 days are auto-cleaned.
-
+# Surfaces /eng-check's compound drafts: merged PR -> exit 2 so the session
+# promotes the draft; open PR -> a quiet note. Drafts older than 30 days go.
 DRAFTS_DIR="docs/solutions/.drafts"
 [ -d "$DRAFTS_DIR" ] || exit 0
-
 find "$DRAFTS_DIR" -name "*.md" -type f -mtime +30 -delete 2>/dev/null
-
 DRAFT_COUNT=$(find "$DRAFTS_DIR" -name "*.md" -type f 2>/dev/null | wc -l | tr -d ' ')
 [ "$DRAFT_COUNT" -gt 0 ] || exit 0
-
 if ! command -v gh >/dev/null 2>&1; then
-  echo "Note: $DRAFT_COUNT compound draft(s) in docs/solutions/.drafts/. Promote them to docs/solutions/ when their PRs merge."
+  echo "Note: $DRAFT_COUNT compound draft(s) in $DRAFTS_DIR. Promote them when their PRs merge."
   exit 0
 fi
-
-MERGED_LIST=""
-MERGED_COUNT=0
-PENDING_COUNT=0
-
+MERGED_LIST=""; MERGED_COUNT=0; PENDING_COUNT=0
 for DRAFT in "$DRAFTS_DIR"/*.md; do
   [ -f "$DRAFT" ] || continue
   PR=$(awk -F': ' '/^pr:/ {gsub(/[" ]/, "", $2); print $2; exit}' "$DRAFT")
-  if [ -n "$PR" ]; then
-    STATE=$(gh pr view "$PR" --json state -q .state 2>/dev/null)
-    if [ "$STATE" = "MERGED" ]; then
-      MERGED_COUNT=$((MERGED_COUNT+1))
-      MERGED_LIST="$MERGED_LIST  - $(basename "$DRAFT") (PR #$PR)\n"
-      continue
-    fi
+  if [ -n "$PR" ] && [ "$(gh pr view "$PR" --json state -q .state 2>/dev/null)" = "MERGED" ]; then
+    MERGED_COUNT=$((MERGED_COUNT+1)); MERGED_LIST="$MERGED_LIST  - $(basename "$DRAFT") (PR #$PR)\n"
+  else
+    PENDING_COUNT=$((PENDING_COUNT+1))
   fi
-  PENDING_COUNT=$((PENDING_COUNT+1))
 done
-
 if [ "$MERGED_COUNT" -gt 0 ]; then
   echo "Compound draft(s) ready, PR(s) merged:" >&2
   printf "$MERGED_LIST" >&2
   echo "Promote each into docs/solutions/: combine the draft with its PR history (gh pr view), confirm with the user, delete the draft (see /eng-build Capture)." >&2
   exit 2
 fi
-
-if [ "$PENDING_COUNT" -gt 0 ]; then
-  echo "Note: $PENDING_COUNT compound draft(s) awaiting PR merge."
-fi
+[ "$PENDING_COUNT" -gt 0 ] && echo "Note: $PENDING_COUNT compound draft(s) awaiting PR merge."
+exit 0
 ```
 
-The `exit 2` path on merged drafts surfaces stderr to the session as a directive Claude acts on, closing the loop from PR merge to capture without waiting for the user to remember.
+Each hook entry in `settings.json` has the shape `{"type": "command", "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/<script>.sh", "timeout": <seconds>, "statusMessage": "<what it's doing>"}`. The exit 2 path surfaces stderr to the session as a directive, which closes the loop from PR merge to capture without anyone remembering.
 
-Adapt the other hook scripts to the specific tools detected in the project. Keep them simple: check if the tool exists, run it, exit 2 on failure.
-
-Tell the user what hooks were set up and how they work: lint catches issues on every edit, typecheck + tests gate commits, compound drafts are checked at session start.
+Tell the user in a few lines what was set up: lint on every edit, typecheck and tests gate commits, drafts checked at session start.
