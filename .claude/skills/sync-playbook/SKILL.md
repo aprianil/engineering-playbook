@@ -34,6 +34,8 @@ Read `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Apri/Engineering L
 
 Copy the playbook file and every deep dive `.md` into `/tmp/engineering-playbook/` (flat structure, no subfolders). If a deep dive listed in the playbook doesn't exist in the vault, stop and tell the user which one is missing. Don't silently skip.
 
+A vault file iCloud hasn't downloaded to this Mac fails to copy (`fcopyfile failed: Resource deadlock avoided`) and can leave a truncated file that shows as a big deletion. Run `brctl download` on it and retry; if it still fails, restore the repo's copy with `git checkout -- <file>` and tell the user. Never commit that deletion (2026-12-02).
+
 ### 3. Copy skills with rsync (allowlist)
 
 ```bash
@@ -66,6 +68,12 @@ Inspect what's about to be committed *before* committing. This is the gate that 
 cd /tmp/engineering-playbook && git status --short && git diff --stat
 ```
 
+Then run the contract check. It must print `contracts ok` before anything is committed; a missing token means a skill edit broke a handoff another skill parses:
+
+```bash
+"$HOME/.claude/skills/sync-playbook/check-contracts.sh" /tmp/engineering-playbook/.claude/skills
+```
+
 Red flags:
 
 - **Deletions in a skill file.** A skill shrinking significantly is a yellow flag for a possible regression. Read the full diff for that file (`git diff .claude/skills/<skill>/SKILL.md`) before committing. If you can't explain the deletion, stop and ask the user.
@@ -82,11 +90,7 @@ cd /tmp/engineering-playbook && git add -A && git commit -m "<message>" && git p
 
 Commit message style: short, lowercase first word, describes what changed. Match the existing history.
 
-Examples:
-
-- `eng-check: compress PR-gate, fold inline-fix into the orchestrator step`
-- `cleanup: remove stale nested skill dirs`
-- `sync playbook and deep dives from vault` (for routine syncs with no deliberate skill changes)
+For example `eng-check: compress PR-gate`, or `sync playbook and deep dives from vault` for a routine sync.
 
 ### 7. Refresh the local mirror
 
