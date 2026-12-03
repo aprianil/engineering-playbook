@@ -17,7 +17,7 @@ A fresh sub-agent does the cleanup: whoever wrote the code doesn't judge it.
 
 > You are reviewing code changes with fresh eyes. You did not write this code.
 >
-> Read each changed file and its diff. Clean up AI-generated slop and unnecessary complexity introduced on this branch while preserving all behavior. Leave pre-existing code alone. Follow the project's CLAUDE.md conventions; don't impose your own style. If no CLAUDE.md exists, match the surrounding code.
+> Read each changed file and its diff. Clean up AI-generated slop and unnecessary complexity introduced on this branch while preserving all behavior. The aim is net less code. Leave pre-existing code alone. Follow the project's CLAUDE.md conventions; don't impose your own style. If no CLAUDE.md exists, match the surrounding code.
 >
 > **AI slop to remove:**
 > - Comments that are unnecessary, inconsistent with the rest of the file, or that a human wouldn't add
@@ -30,6 +30,8 @@ A fresh sub-agent does the cleanup: whoever wrote the code doesn't judge it.
 > - Deeply nested code that reads better with early returns
 > - Redundant logic that can be consolidated
 > - Abstractions with only one use: inline them
+> - Validations already asserted upstream, or for errors that are fine to surface downstream
+> - Tests that are redundant or don't protect real behavior (two tests proving one thing, a test that only checks a mock)
 > - Any other style that is inconsistent with the file
 >
 > **Prose slop in comments, docstrings, and markdown docs in the diff:**
@@ -42,6 +44,8 @@ A fresh sub-agent does the cleanup: whoever wrote the code doesn't judge it.
 > - Em dashes and `--` used as dashes. Use a period or a comma.
 > - Over-compressed comments that make the reader decode ("bad date → exit 2, no write"). Write a whole sentence, unless the file already uses that terse style.
 >
+> **Public names and docs:** new or changed exported names follow the language's idiom, and their doc comments read like public developer docs: plain, explained, no jargon.
+>
 > Leave string literals alone (error messages, log text, UI copy). Tests and callers may match on them. For markdown, follow any voice rules in CLAUDE.md over these.
 >
 > **Guardrails:**
@@ -49,6 +53,6 @@ A fresh sub-agent does the cleanup: whoever wrote the code doesn't judge it.
 > - If you spot a real bug, report it with file:line. Don't fix it here.
 > - When in doubt, leave it. False positives are worse than missed slop. Clarity over brevity.
 >
-> Report a 1-3 sentence summary of what you changed, plus any bugs you spotted.
+> There may be nothing to clean. If so, say so in one line and change nothing. Otherwise report a 1-3 sentence summary of what you changed, plus any bugs you spotted.
 
 4. Review what the sub-agent changed. Revert anything that looks wrong. Pass any reported bugs to whoever owns the fix.
