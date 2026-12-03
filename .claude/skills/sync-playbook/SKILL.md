@@ -34,7 +34,7 @@ Read `~/Library/Mobile Documents/iCloud~md~obsidian/Documents/Apri/Engineering L
 
 Copy the playbook file and every deep dive `.md` into `/tmp/engineering-playbook/` (flat structure, no subfolders). If a deep dive listed in the playbook doesn't exist in the vault, stop and tell the user which one is missing. Don't silently skip.
 
-A vault file iCloud hasn't downloaded to this Mac fails to copy (`fcopyfile failed: Resource deadlock avoided`) and can leave a truncated file that shows as a big deletion. Run `brctl download` on it and retry; if it still fails, restore the repo's copy with `git checkout -- <file>` and tell the user. Never commit that deletion (2026-12-02).
+`cp` can fail on a vault file with `fcopyfile failed: Resource deadlock avoided` and leave a truncated copy that shows as a big deletion. The file itself reads fine; copy it by its bytes instead (`cat "$SRC" > "$DST"`). If that fails too, restore the repo's copy with `git checkout -- <file>` and tell the user. Never commit that deletion (2026-12-03).
 
 ### 3. Copy skills with rsync (allowlist)
 
