@@ -60,7 +60,7 @@ A design that needs a new setting, mode or confirm step to be safe is usually th
 
 Every feature past triage gets a spec file, scaled to the task: a small feature gets Outcome, criteria with proofs, file map, one slice; a new initiative gets the full format. Spec and build are separate sessions.
 
-Soft budget for body plus tasks: about 80 lines for a small feature, 250 for medium, 400 for a new initiative. A project's CLAUDE.md or AGENTS.md can set its own. Over budget, run the builder test (below) as a cut pass before the stress test. Still over, check whether a forced-split item is hiding inside. The budget never blocks anything. It's the signal to stop adding.
+There is no line budget. A spec is as long as its decisions, contracts and proofs need, and a big feature can run to many hundreds of lines (Apri, 2026-12-17: "spec long is okay as long as it makes sense"). What keeps a spec lean is the builder test (below), applied line by line: a line that changes what the builder does stays, whatever the total. Never cut a decision, contract, criterion, edge case or measured fact to hit a number. A spec that grows fast is still a prompt to check whether a forced-split item is hiding inside, never a reason to trim.
 
 ## Spec writing
 
